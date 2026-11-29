@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chain-Reaction Physics Lab</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #0a0d12;
+    color: #dfe7f2;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  #app { width: 1280px; margin: 0 auto; padding: 10px 0 14px; }
+  header { display: flex; align-items: baseline; gap: 14px; padding: 2px 4px 8px; }
+  header h1 { font-size: 19px; margin: 0; letter-spacing: 0.4px; }
+  header p { margin: 0; color: #8b98ad; font-size: 13px; }
+  #hud {
+    font-size: 12px;
+    color: #8b98ad;
+    background: #10141c;
+    border: 1px solid #232c3d;
+    border-radius: 6px;
+    padding: 5px 10px;
+    margin: 0 4px 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #bench {
+    display: block;
+    width: 1280px;
+    height: 800px;
+    border: 1px solid #232c3d;
+    border-radius: 8px;
+    background: #10141c;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    padding: 8px 4px 0;
+  }
+  .row .label {
+    font-size: 11px;
+    color: #8b98ad;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-right: 2px;
+  }
+  button {
+    background: #171d28;
+    color: #dfe7f2;
+    border: 1px solid #2c3a52;
+    border-radius: 6px;
+    padding: 6px 11px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  button:hover { background: #202839; border-color: #3d4f6e; }
+  button.active {
+    background: #ffb020;
+    color: #1a1200;
+    border-color: #ffb020;
+    font-weight: 700;
+  }
+  button.wide { padding: 6px 14px; }
+  #message {
+    font-size: 13px;
+    color: #ffb020;
+    padding: 8px 4px 0;
+    min-height: 22px;
+  }
+  #counts { font-size: 12px; color: #8b98ad; padding: 2px 4px 0; }
+  footer {
+    font-size: 12px;
+    color: #5f6b80;
+    padding: 10px 4px 0;
+    line-height: 1.5;
+  }
+  footer kbd {
+    background: #171d28;
+    border: 1px solid #2c3a52;
+    border-radius: 4px;
+    padding: 0 5px;
+    font-size: 11px;
+  }
+  #shot-done { display: none; }
+  body.shot { background: #10141c; }
+  body.shot #app { width: 1280px; padding: 0; margin: 0; }
+  body.shot header,
+  body.shot #hud,
+  body.shot .row,
+  body.shot #message,
+  body.shot #counts,
+  body.shot footer { display: none; }
+  body.shot #bench { border: 0; border-radius: 0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Chain-Reaction Physics Lab</h1>
+    <p>Build it. Break it. Chain it. A 2D physics sandbox with fracture, force fields and TNT.</p>
+  </header>
+  <div id="hud">loading</div>
+  <canvas id="bench" width="1280" height="800"></canvas>
+  <div class="row"><span class="label">Scenes</span><span id="presets"></span></div>
+  <div class="row"><span class="label">Tools</span><span id="tools"></span></div>
+  <div class="row"><span class="label">Material</span><span id="materials"></span></div>
+  <div class="row">
+    <button id="slowmo" class="wide">Slow-mo: OFF</button>
+    <button id="pause" class="wide">Pause</button>
+    <button id="step" class="wide">Step 1/120s</button>
+    <button id="reset" class="wide">Reload scene</button>
+    <button id="vectors" class="wide">Vectors: ON</button>
+    <button id="joints" class="wide">Joints: ON</button>
+    <button id="trails" class="wide">Trails: ON</button>
+    <button id="boom" class="wide">Shockwave!</button>
+  </div>
+  <div id="message"></div>
+  <div id="counts"></div>
+  <footer>
+    Drag parts with the mouse. Spawn boxes, balls and TNT from the toolbar, place a vortex or a
+    gravity well, then press <kbd>B</kbd> for a shockwave. <kbd>Space</kbd> pauses,
+    <kbd>S</kbd> toggles slow-mo at 0.25x, <kbd>R</kbd> reloads the scene, keys
+    <kbd>1</kbd>&ndash;<kbd>5</kbd> switch scenes. Wood shatters, glass is fragile, rubber bounces,
+    steel holds, TNT chains. Everything runs offline from these files alone.
+  </footer>
+</div>
+<script type="module" src="./lab.js"></script>
+</body>
+</html>
