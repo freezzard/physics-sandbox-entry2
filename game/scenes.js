@@ -198,7 +198,7 @@ function loadRamp(world, floorY) {
   car.chassis.vx = 300;
   car.chassis.vy = 0;
   const ramp = worldAddBody(world, { kind: 'box', x: 470, y: 520, w: 380, h: 22, angle: 0.5, mass: 100, material: 'steel', fixed: true, born: 0 });
-  const rampPost = worldAddBody(world, { kind: 'box', x: 600, y: 640, w: 24, h: 130, mass: 100, material: 'wood', fixed: true, born: 0 });
+  const rampPost = worldAddBody(world, { kind: 'box', x: 480, y: 600, w: 24, h: 130, mass: 100, material: 'wood', fixed: true, born: 0 });
   const stackX = 860;
   for (let r = 0; r < 4; r++) {
     for (let c = 0; c < 4 - r; c++) {
@@ -213,6 +213,9 @@ function loadRamp(world, floorY) {
 
 function loadDomino(world, floorY) {
   buildDominoRun(world, 90, floorY - 37, 16, 52, 'wood', 'glass');
+  const shelf = addShelf(world, 640, 420, 340);
+  buildDominoRun(world, 500, 420 - 11 - 37, 6, 52, 'glass', 'wood');
+  const shelfKicker = addBall(world, { x: 470, y: 420 - 60, r: 22, material: 'steel', vx: 200, vy: -20 });
   const curve = [];
   for (let i = 0; i < 6; i++) {
     const d = addPlank(world, 950 + i * 30, floorY - 37 - i * 12, 16, 74, i % 2 === 0 ? 'glass' : 'wood', -0.12 * i);
@@ -280,7 +283,7 @@ function loadBridge(world, floorY) {
 export function shotPlan(shot) {
   const plans = {
     cover: { preset: 'chain', steps: 96, fuseAt: 54 },
-    car: { preset: 'ramp', steps: 195, fuseAt: 0 },
+    car: { preset: 'ramp', steps: 170, fuseAt: 0 },
     domino: { preset: 'domino', steps: 120, fuseAt: 0 },
     chaos: { preset: 'blast', steps: 92, fuseAt: 0 },
   };
