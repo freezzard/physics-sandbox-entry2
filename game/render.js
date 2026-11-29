@@ -240,6 +240,33 @@ export function drawBody(ctx, body) {
       ctx.fillStyle = 'rgba(255,255,255,0.08)';
       ctx.fillRect(-hw, -hh, body.w, body.h);
     }
+    if (body.car) {
+      ctx.fillStyle = 'rgba(140, 220, 235, 0.55)';
+      ctx.fillRect(-38, -hh - 22, 58, 24);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#5fb6c9';
+      ctx.strokeRect(-38, -hh - 22, 58, 24);
+      const spin = body.x * 0.045;
+      for (const wx of [-38, 38]) {
+        ctx.save();
+        ctx.translate(wx, hh - 2);
+        ctx.rotate(spin);
+        ctx.beginPath();
+        ctx.arc(0, 0, 22, 0, Math.PI * 2);
+        ctx.fillStyle = '#d84545';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#8f1f1f';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(17, 0);
+        ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
   }
   ctx.restore();
   if (body.tnt && body.fuse > 0) {
@@ -314,12 +341,12 @@ export function drawVectors(ctx, world, show) {
     ctx.globalAlpha = Math.max(0.25, c.life);
     ctx.fillStyle = PALETTE.contact;
     ctx.beginPath();
-    ctx.arc(c.x, c.y, 3 + c.mag * 7, 0, Math.PI * 2);
+    ctx.arc(c.x, c.y, 2 + c.mag * 4, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = PALETTE.contact;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(c.x, c.y, 7 + c.mag * 12, 0, Math.PI * 2);
+    ctx.arc(c.x, c.y, 5 + c.mag * 7, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }

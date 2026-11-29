@@ -1,6 +1,8 @@
 // Chain-Reaction Physics Lab: custom 2D rigid-body engine, zero dependencies.
 // Fixed step 1/120 s, seeded PRNG only, deterministic by construction.
 // Bodies are circles or boxes; joints are rope, hinge, spring and motor.
+// The ramp car is one rigid body (chassis, cabin and wheels drawn as one);
+// hinge joints stay for chains, wreckers and bridges, where they are stable.
 export const STEP_DT = 1 / 120;
 export const MAX_BODIES = 150;
 export const MAX_PARTICLES = 250;
@@ -96,6 +98,7 @@ export function makeBody(spec) {
     material: spec.material || 'steel',
     fixed: spec.fixed === true,
     tnt: spec.tnt === true,
+    car: spec.car === true,
     fuse: spec.fuse || 0,
     trail: [],
     sleep: 0,
@@ -406,8 +409,8 @@ function collidePair(world, a, b, materials) {
   world.contacts.push({ x: px, y: py, mag: Math.min(1, impact / 900), life: 1 });
   const fracA = fractureBody(world, a, impact, materials);
   const fracB = fractureBody(world, b, impact, materials);
-  const tntA = a.tnt && impact > 240;
-  const tntB = b.tnt && impact > 240;
+  const tntA = a.tnt && impact > 520;
+  const tntB = b.tnt && impact > 520;
   if (tntA) a.fuse = 1;
   if (tntB) b.fuse = 1;
   const out = fracA + fracB;
@@ -430,7 +433,7 @@ function solveJoints(world) {
         const taut = dist > joint.rest;
         if (taut && invSum > 0) {
           const err = dist - joint.rest;
-          const corr = err * 0.6;
+          const corr = err * 0.7;
           a.x += n.x * corr * (a.invMass / invSum);
           a.y += n.y * corr * (a.invMass / invSum);
           b.x -= n.x * corr * (b.invMass / invSum);
@@ -438,7 +441,7 @@ function solveJoints(world) {
         }
       }
       if (joint.type === 'hinge' || joint.type === 'motor') {
-        const corr = dist * 0.7;
+        const corr = dist * 0.85;
         if (invSum > 0) {
           a.x += n.x * corr * (a.invMass / invSum);
           a.y += n.y * corr * (a.invMass / invSum);
@@ -517,10 +520,19 @@ export function stepWorld(world, materials) {
     const live = body.fixed === false && body.dead === false && body.sleeping === false;
     if (live) {
       body.vy += world.gravity * STEP_DT;
+      const driving = body.car;
+      if (driving) {
+        const target = 340;
+        const push = Math.max(0, target - body.vx) * 0.06;
+        body.vx += push;
+      }
       body.x += body.vx * STEP_DT;
       body.y += body.vy * STEP_DT;
       body.angle += body.av * STEP_DT;
-      body.av *= 0.995;
+      const avDamp = body.car ? 0.88 : 0.995;
+      body.av *= avDamp;
+      const avCapped = body.car ? Math.max(-2.2, Math.min(2.2, body.av)) : body.av;
+      body.av = avCapped;
       body.vx *= 0.999;
       const speed = Math.sqrt(body.vx * body.vx + body.vy * body.vy) + Math.abs(body.av) * 22;
       const slow = speed < 14;
@@ -547,7 +559,7 @@ export function stepWorld(world, materials) {
     }
   }
   world.bodies = world.bodies.filter((b) => b.dead === false);
-  for (let pass = 0; pass < 2; pass++) solveJoints(world);
+  for (let pass = 0; pass < 3; pass++) solveJoints(world);
   for (let i = 0; i < world.bodies.length; i++) {
     const a = world.bodies[i];
     for (let j = i + 1; j < world.bodies.length; j++) {

@@ -1,6 +1,8 @@
 // Chain-Reaction Physics Lab: five one-click chaos presets.
 // Every preset boots alive: parts already moving, a fuse already lit, a field already pulling.
 // Coordinates are for the 1280x800 bench. All spawns are seeded through the world RNG.
+// Composition rule: the action lives in the middle of the frame, not on the floor.
+// Towers stand on a mid-air shelf, wrecker balls hang from the ceiling, pits are mounds.
 import { worldAddBody, worldAddJoint, worldAddField, spawnDebris } from './engine.js';
 import { massFor } from './materials.js';
 
@@ -8,8 +10,8 @@ export const PRESET_IDS = ['chain', 'ramp', 'domino', 'blast', 'bridge'];
 
 export function presetMeta(id) {
   const table = {
-    chain: { name: 'Chain Reaction', blurb: 'Domino line feeds a TNT-core tower. One spark, everything goes.' },
-    ramp: { name: 'Ramp Run', blurb: 'Motor car launches off a ramp into glass and crates.' },
+    chain: { name: 'Chain Reaction', blurb: 'Domino line feeds a TNT-core tower on a high shelf. One spark, everything goes.' },
+    ramp: { name: 'Ramp Run', blurb: 'Motor car launches off a high ramp into glass and crates.' },
     domino: { name: 'Domino Fall', blurb: 'A long wood-and-glass run ends in a TNT stack.' },
     blast: { name: 'Ball Pit Blast', blurb: 'Rubber storm over a gravity well. Light the fuse.' },
     bridge: { name: 'Bridge Break', blurb: 'Rope bridge, chain links, one very heavy steel block.' },
@@ -28,6 +30,7 @@ function addBox(world, spec) {
     w: spec.w, h: spec.h,
     mass: mass, material: spec.material,
     tnt: spec.material === 'tnt',
+    car: spec.car === true,
     born: 0,
   });
   return body;
@@ -67,6 +70,16 @@ function addWall(world, x, y, w, h) {
   return wall;
 }
 
+function addShelf(world, x, y, w) {
+  const shelf = worldAddBody(world, {
+    kind: 'box', x: x, y: y, w: w, h: 22,
+    mass: 100, material: 'steel', fixed: true, born: 0,
+  });
+  const strutA = addWall(world, x - w / 2 + 14, y + 62, 16, 110);
+  const strutB = addWall(world, x + w / 2 - 14, y + 62, 16, 110);
+  return { shelf: shelf, strutA: strutA, strutB: strutB };
+}
+
 function buildTower(world, cx, baseY) {
   const rows = [];
   const rowH = 34;
@@ -87,9 +100,7 @@ function buildTower(world, cx, baseY) {
   rows.push(core);
   const cap = addPlank(world, cx, baseY - 5 * rowH - 52, 130, 20, 'steel', 0);
   rows.push(cap);
-  const ball = addBall(world, { x: cx - 210, y: baseY - 320, r: 24, material: 'rubber', vx: 260, vy: 40 });
-  rows.push(ball);
-  return rows;
+  return { rows: rows, core: core, cap: cap };
 }
 
 function buildDominoRun(world, x0, y0, count, gap, matA, matB) {
@@ -105,15 +116,9 @@ function buildDominoRun(world, x0, y0, count, gap, matA, matB) {
 }
 
 function buildCar(world, x, y, dir) {
-  const chassis = addBox(world, { x: x, y: y, w: 118, h: 30, material: 'steel' });
-  const cabin = addBox(world, { x: x - 8, y: y - 28, w: 58, h: 30, material: 'glass' });
-  const wheelA = addBall(world, { x: x - 38, y: y + 22, r: 24, material: 'rubber' });
-  const wheelB = addBall(world, { x: x + 38, y: y + 22, r: 24, material: 'rubber' });
-  worldAddJoint(world, { type: 'hinge', a: chassis.id, b: wheelA.id, anchorA: { x: -38, y: 16 }, anchorB: { x: 0, y: 0 } });
-  worldAddJoint(world, { type: 'hinge', a: chassis.id, b: wheelB.id, anchorA: { x: 38, y: 16 }, anchorB: { x: 0, y: 0 } });
-  worldAddJoint(world, { type: 'motor', a: chassis.id, b: wheelA.id, anchorA: { x: -38, y: 16 }, anchorB: { x: 0, y: 0 }, speed: dir * 14 });
-  worldAddJoint(world, { type: 'motor', a: chassis.id, b: wheelB.id, anchorA: { x: 38, y: 16 }, anchorB: { x: 0, y: 0 }, speed: dir * 14 });
-  const out = { chassis: chassis, cabin: cabin, wheelA: wheelA, wheelB: wheelB };
+  const chassis = addBox(world, { x: x, y: y, w: 118, h: 30, material: 'steel', car: true });
+  chassis.vx = dir * 300;
+  const out = { chassis: chassis };
   return out;
 }
 
@@ -137,6 +142,17 @@ function buildRopeBridge(world, x0, x1, y) {
   worldAddJoint(world, { type: 'rope', a: postA.id, b: links[0].id, anchorA: { x: 0, y: 40 }, anchorB: { x: -22, y: 0 }, rest: 10 });
   worldAddJoint(world, { type: 'rope', a: postB.id, b: links[links.length - 1].id, anchorA: { x: 0, y: 40 }, anchorB: { x: 22, y: 0 }, rest: 10 });
   return links;
+}
+
+function buildWrecker(world, anchorX, anchorY, ballX, ballY, ballR) {
+  const anchor = addWall(world, anchorX, anchorY, 20, 20);
+  const chainA = addBall(world, { x: anchorX, y: anchorY + 70, r: 11, material: 'steel' });
+  const chainB = addBall(world, { x: anchorX, y: anchorY + 130, r: 11, material: 'steel' });
+  const ball = addBall(world, { x: ballX, y: ballY, r: ballR, material: 'steel', vx: 120, vy: 0 });
+  worldAddJoint(world, { type: 'hinge', a: anchor.id, b: chainA.id, anchorA: { x: 0, y: 0 }, anchorB: { x: 0, y: -11 } });
+  worldAddJoint(world, { type: 'hinge', a: chainA.id, b: chainB.id, anchorA: { x: 0, y: 11 }, anchorB: { x: 0, y: -11 } });
+  worldAddJoint(world, { type: 'rope', a: chainB.id, b: ball.id, anchorA: { x: 0, y: 11 }, anchorB: { x: 0, y: -ballR }, rest: 40 });
+  return { anchor: anchor, chainA: chainA, chainB: chainB, ball: ball };
 }
 
 export function loadPreset(world, id) {
@@ -163,33 +179,36 @@ export function loadPreset(world, id) {
 }
 
 function loadChain(world, floorY) {
-  buildTower(world, 640, floorY);
+  const shelf = addShelf(world, 640, 430, 520);
+  const tower = buildTower(world, 640, 419);
   buildDominoRun(world, 150, floorY - 37, 9, 46, 'wood', 'glass');
   const kicker = addBall(world, { x: 96, y: floorY - 60, r: 26, material: 'steel', vx: 190, vy: -40 });
-  const springBase = addBox(world, { x: 1010, y: floorY - 14, w: 60, h: 28, material: 'steel', angle: 0 });
+  const springBase = worldAddBody(world, { kind: 'box', x: 1010, y: floorY - 14, w: 60, h: 28, mass: 100, material: 'steel', fixed: true, born: 0 });
   const springTop = addBox(world, { x: 1010, y: floorY - 96, w: 60, h: 22, material: 'rubber', angle: 0 });
   worldAddJoint(world, { type: 'spring', a: springBase.id, b: springTop.id, anchorA: { x: 0, y: -14 }, anchorB: { x: 0, y: 11 }, rest: 60, stiffness: 2600 });
   worldAddField(world, { type: 'vortex', x: 1080, y: 260, radius: 170, strength: 1500 });
-  spawnDebris(world, 640, 420, 8, '#ffd76a', 120);
-  return kicker;
+  const wrecker = buildWrecker(world, 300, 46, 380, 260, 30);
+  spawnDebris(world, 640, 320, 8, '#ffd76a', 120);
+  return { shelf: shelf, tower: tower, kicker: kicker, wrecker: wrecker };
 }
 
 function loadRamp(world, floorY) {
-  const ramp = addPlank(world, 300, floorY - 90, 340, 22, 'steel', -0.42);
-  const support = addPlank(world, 430, floorY - 40, 24, 90, 'wood', 0);
-  const car = buildCar(world, 150, floorY - 190, 1);
-  car.chassis.vx = 320;
-  car.chassis.vy = -60;
-  const stackX = 820;
-  for (let r = 0; r < 3; r++) {
-    for (let c = 0; c < 3 - r; c++) {
-      addBox(world, { x: stackX + c * 62 - (2 - r) * 31 + 31, y: floorY - 24 - r * 50, w: 56, h: 46, material: r === 1 ? 'glass' : 'wood' });
+  const pad = addShelf(world, 170, 420, 220);
+  const car = buildCar(world, 170, 372, 1);
+  car.chassis.vx = 300;
+  car.chassis.vy = 0;
+  const ramp = worldAddBody(world, { kind: 'box', x: 470, y: 520, w: 380, h: 22, angle: 0.5, mass: 100, material: 'steel', fixed: true, born: 0 });
+  const rampPost = worldAddBody(world, { kind: 'box', x: 600, y: 640, w: 24, h: 130, mass: 100, material: 'wood', fixed: true, born: 0 });
+  const stackX = 860;
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4 - r; c++) {
+      addBox(world, { x: stackX + c * 62 - (3 - r) * 31 + 31, y: floorY - 24 - r * 50, w: 56, h: 46, material: r === 1 ? 'glass' : 'wood' });
     }
   }
-  const pane = addPlank(world, 990, floorY - 90, 18, 190, 'glass', 0.1);
-  const tnt = addBox(world, { x: 1060, y: floorY - 24, w: 48, h: 48, material: 'tnt' });
-  worldAddField(world, { type: 'wind', x: 640, y: 300, radius: 420, strength: 260 });
-  return { ramp: ramp, support: support, car: car, pane: pane, tnt: tnt };
+  const pane = addPlank(world, 1030, floorY - 110, 18, 220, 'glass', 0.1);
+  const tnt = addBox(world, { x: 1100, y: floorY - 24, w: 48, h: 48, material: 'tnt' });
+  worldAddField(world, { type: 'wind', x: 640, y: 470, radius: 380, strength: 260 });
+  return { pad: pad, car: car, ramp: ramp, rampPost: rampPost, pane: pane, tnt: tnt };
 }
 
 function loadDomino(world, floorY) {
@@ -205,22 +224,29 @@ function loadDomino(world, floorY) {
     stack.push(b);
   }
   const ball = addBall(world, { x: 60, y: floorY - 120, r: 24, material: 'rubber', vx: 230, vy: 0 });
+  const wrecker = buildWrecker(world, 700, 46, 760, 300, 26);
   worldAddField(world, { type: 'well', x: 1180, y: 200, radius: 200, strength: 900 });
-  return { curve: curve, stack: stack, ball: ball };
+  return { curve: curve, stack: stack, ball: ball, wrecker: wrecker };
 }
 
 function loadBlast(world, floorY) {
   const pit = [];
-  for (let i = 0; i < 26; i++) {
-    const x = 300 + (i % 9) * 78 + ((i % 2) * 20 - 10);
-    const y = floorY - 30 - Math.floor(i / 9) * 56;
-    const mat = i % 4 === 0 ? 'steel' : i % 4 === 1 ? 'rubber' : i % 4 === 2 ? 'glass' : 'wood';
-    const ball = addBall(world, { x: x, y: y, r: 24 + (i % 3) * 4, material: mat, vx: (world.rng() - 0.5) * 60, vy: -20 });
-    pit.push(ball);
+  const rows = [9, 7, 5, 3];
+  let idx = 0;
+  for (let r = 0; r < rows.length; r++) {
+    const n = rows[r];
+    const y = floorY - 30 - r * 52;
+    for (let c = 0; c < n; c++) {
+      const x = 640 + (c - (n - 1) / 2) * 58;
+      const mat = idx % 4 === 0 ? 'steel' : idx % 4 === 1 ? 'rubber' : idx % 4 === 2 ? 'glass' : 'wood';
+      const ball = addBall(world, { x: x, y: y, r: 24 + (idx % 3) * 3, material: mat, vx: (world.rng() - 0.5) * 60, vy: -20 });
+      pit.push(ball);
+      idx += 1;
+    }
   }
-  const core = addBox(world, { x: 640, y: floorY - 120, w: 54, h: 54, material: 'tnt' });
+  const core = addBox(world, { x: 640, y: floorY - 260, w: 54, h: 54, material: 'tnt' });
   core.fuse = 0.4;
-  const well = worldAddField(world, { type: 'well', x: 640, y: 330, radius: 260, strength: 1100 });
+  const well = worldAddField(world, { type: 'well', x: 640, y: 500, radius: 320, strength: 1300 });
   const vortex = worldAddField(world, { type: 'vortex', x: 1020, y: 240, radius: 190, strength: 1700 });
   const plank = addPlank(world, 1080, floorY - 200, 130, 20, 'wood', 0.5);
   return { pit: pit, core: core, well: well, vortex: vortex, plank: plank };
@@ -247,14 +273,15 @@ function loadBridge(world, floorY) {
 }
 
 // Shot plans: fixed step counts at seed 7, tuned for peak mid-action.
-// cover: TNT core lit at step 54, fuse burns 30 steps, blast at step 84,
-// capture at step 96 is 12 steps (100 ms) after the blast: ring expanding,
-// shards flying, tower mid-collapse, dominoes mid-topple.
+// cover: tower stands on a high shelf, TNT core at mid-frame. Core lit at
+// step 54, fuse burns 30 steps, blast at step 84, capture at step 96 is
+// 12 steps (100 ms) after the blast: ring expanding, shards flying, tower
+// mid-collapse, wrecker mid-swing, dominoes mid-topple on the floor below.
 export function shotPlan(shot) {
   const plans = {
     cover: { preset: 'chain', steps: 96, fuseAt: 54 },
-    car: { preset: 'ramp', steps: 150, fuseAt: 0 },
-    domino: { preset: 'domino', steps: 185, fuseAt: 0 },
+    car: { preset: 'ramp', steps: 195, fuseAt: 0 },
+    domino: { preset: 'domino', steps: 120, fuseAt: 0 },
     chaos: { preset: 'blast', steps: 92, fuseAt: 0 },
   };
   const found = plans[shot] || plans.cover;
